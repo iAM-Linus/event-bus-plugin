@@ -10,19 +10,18 @@ var label_settings: LabelSettings = preload("res://addons/event_bus_plugin/fonts
 
 # Timer for periodic updates of the overview
 var timer: Timer
-var is_updating: bool = false
 
 # Visibility flag for the overview UI
-var is_visible := false:
-	get:
-		return is_visible
+var is_visible:
 	set(value):
 		is_visible = value
+		visible = value
 
 func _ready() -> void:
+	is_visible = false
+	
 	# Connect the close button to hide the overview
 	close_button.pressed.connect(hide_overview)
-	set_visibility(false)
 	
 	# Initialize and start the timer for updating the overview every 2 seconds
 	timer = Timer.new()
@@ -33,22 +32,21 @@ func _ready() -> void:
 	
 	update_overview()	
 
-func set_visibility(value: bool) -> void:
-	# Set the visibility of the overview UI
-	is_visible = value
-	visible = value
-
 func toggle_visibility() -> void:
 	# Toggle the visibility of the overview UI
-	set_visibility(not is_visible)
+	is_visible = not is_visible
 
 func hide_overview() -> void:
 	# Hide the overview UI
-	set_visibility(false)
+	is_visible = false
 
 func update_overview() -> void:
-	if not is_updating:
-		is_updating = true
+	while true:
+		 # Reduce frequency and don't update if not visible for performance
+		await timer.timeout
+		if !is_visible:
+			continue
+
 		# Clear existing content in the overview
 		for child in content_container.get_children():
 			child.queue_free()
@@ -94,7 +92,5 @@ func update_overview() -> void:
 			emit_label.text = "[%s] Event: %s Args: %s" % [time_str, record["event_name"], record["args"]]
 			content_container.add_child(emit_label)
 		
-		await timer.timeout
-		is_updating = false
-		update_overview()
-		print("Overview updated")
+		print("EventBus: Overview updated")
+		
